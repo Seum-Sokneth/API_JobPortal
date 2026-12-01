@@ -20,10 +20,18 @@ class DashboardController extends Controller
         ]);
 
         $usersQuery = User::query()
-            ->select(['id', 'name', 'email', 'role', 'created_at']);
+            ->select(['id', 'name', 'email', 'role', 'created_at', 'deleted_at'])
+            ->with('seekerProfile:id,user_id,fullname,email,phone,profile_image');
 
         if (isset($validated['role'])) {
-            $usersQuery->where('role', $validated['role']);
+            if ($validated['role'] === 'seeker') {
+                $usersQuery->where(function ($query): void {
+                    $query->whereIn('role', ['seeker', 'jobseeker'])
+                        ->orWhereHas('seekerProfile');
+                });
+            } else {
+                $usersQuery->where('role', $validated['role']);
+            }
         }
 
         $users = $usersQuery

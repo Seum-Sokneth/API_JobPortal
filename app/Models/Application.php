@@ -9,7 +9,6 @@ class Application extends BaseModel
     protected $fillable = [
         'seeker_id',
         'job_post_id',
-        'job_post_id',
         'resume_id',
         'cover_letter',
         'file_path',

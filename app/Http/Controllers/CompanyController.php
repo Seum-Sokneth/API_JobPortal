@@ -37,15 +37,17 @@ class CompanyController extends Controller
                 'integer',
                 Rule::exists('users', 'id')->where('role', 'employer'),
             ],
-            
+
             'name' => 'required|string|max:255',
             'logo_company' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'title' => 'nullable|string|max:255',
             'total_employee' => 'nullable|string|max:255',
             'location' => 'nullable|string|max:255',
             'contact' => 'nullable|string|max:255',
-            'status' => 'sometimes|required|string|in:pending,approved,rejected',
+            'contact_telegram' => 'nullable|string|max:255',
+            'status' => 'sometimes|required|string|in:pending,approved,rejected,hiring',
             'website' => 'nullable|url|max:255',
+            'description' => 'nullable|string|max:5000',
         ]);
 
         if ($request->hasFile('logo_company')) {
@@ -89,8 +91,10 @@ class CompanyController extends Controller
             'total_employee' => 'nullable|string|max:255',
             'location' => 'nullable|string|max:255',
             'contact' => 'nullable|string|max:255',
+            'contact_telegram' => 'nullable|string|max:255',
             'status' => 'sometimes|required|string|in:pending,approved,rejected',
             'website' => 'nullable|url|max:255',
+            'description' => 'nullable|string|max:5000',
         ]);
 
         $previousLogoPath = null;

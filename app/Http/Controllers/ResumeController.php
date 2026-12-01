@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Resume;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 class ResumeController extends Controller
@@ -34,12 +35,13 @@ class ResumeController extends Controller
         $validated = $request->validate([
             'seeker_id' => 'required|integer|exists:seekers_profiles,id',
             'fullname' => 'required|string|max:255',
-            'email' => 'required|email|unique:resume,email',
+            // A seeker uploads a resume for each application, so email is not unique here.
+            'email' => 'required|email',
             'phone' => 'nullable|string|max:20',
             'file_path' => 'required|file|mimes:pdf|max:10240',
         ]);
 
-        $filePath = $request->file('file_path')->store('resumes', 'local');
+        $filePath = $this->storeResumeFile($request->file('file_path'));
         if ($filePath === false) {
             return response()->json([
                 'message' => 'Resume file could not be stored',
@@ -69,7 +71,7 @@ class ResumeController extends Controller
         $validated = $request->validate([
             'seeker_id' => 'sometimes|required|integer|exists:seekers_profiles,id',
             'fullname' => 'sometimes|required|string|max:255',
-            'email' => 'sometimes|required|email|unique:resume,email,'.$id,
+            'email' => 'sometimes|required|email',
             'phone' => 'nullable|string|max:20',
             'file_path' => 'sometimes|required|file|mimes:pdf|max:10240',
         ]);
@@ -77,7 +79,7 @@ class ResumeController extends Controller
         $previousFilePath = null;
 
         if ($request->hasFile('file_path')) {
-            $filePath = $request->file('file_path')->store('resumes', 'local');
+            $filePath = $this->storeResumeFile($request->file('file_path'));
 
             if ($filePath === false) {
                 return response()->json([
@@ -92,6 +94,7 @@ class ResumeController extends Controller
         $resume->update($validated);
 
         if ($previousFilePath !== null) {
+            $resume->applications()->update(['file_path' => $resume->file_path]);
             Storage::disk('local')->delete($previousFilePath);
         }
 
@@ -117,5 +120,27 @@ class ResumeController extends Controller
         return response()->json([
             'message' => 'Resume deleted successfully',
         ], 200);
+    }
+
+    private function storeResumeFile(UploadedFile $file): string|false
+    {
+        $originalBaseName = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
+        $safeBaseName = preg_replace('/[^\pL\pN._ -]+/u', '_', $originalBaseName) ?? '';
+        $safeBaseName = trim($safeBaseName, " .\t\n\r\0\x0B");
+        if ($safeBaseName === '') {
+            $safeBaseName = 'resume';
+        }
+
+        $extension = strtolower($file->extension() ?: 'pdf');
+        $disk = Storage::disk('local');
+        $fileName = "{$safeBaseName}.{$extension}";
+        $suffix = 2;
+
+        while ($disk->exists("resumes/{$fileName}")) {
+            $fileName = "{$safeBaseName}-{$suffix}.{$extension}";
+            $suffix++;
+        }
+
+        return $file->storeAs('resumes', $fileName, 'local');
     }
 }

@@ -2,6 +2,7 @@
 <?php
 
 use App\Http\Controllers\ApplicationController;
+use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\DashboardController;
@@ -19,6 +20,20 @@ use Illuminate\Support\Facades\Route;
 // ========================================
 
 // Authentication
+
+Route::get('/auth/google/redirect', [
+    GoogleAuthController::class,
+    'redirect',
+]);
+
+Route::get('/auth/google/callback', [
+    GoogleAuthController::class,
+    'callback',
+]);
+
+Route::post('/auth/google', [GoogleAuthController::class, 'login'])
+    ->middleware('throttle:5,1');
+
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login'])
     ->middleware('throttle:5,1');
@@ -50,15 +65,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/companies/{id}', [CompanyController::class, 'update']);
     });
 
-    Route::middleware('role:admin,seeker')->group(function () {
-        Route::get('/seekers', [SeekersController::class, 'index']);
-        Route::get('/seekers/{id}', [SeekersController::class, 'show']);
-        Route::put('/seekers/{id}', [SeekersController::class, 'update']);
-    });
-
     Route::middleware('role:employer,seeker')->group(function () {
         Route::get('/applications', [ApplicationController::class, 'index']);
         Route::get('/applications/{id}', [ApplicationController::class, 'show']);
+        Route::get('/applications/{id}/resume', [ApplicationController::class, 'downloadResume']);
     });
 
     // ====================================
@@ -82,11 +92,16 @@ Route::middleware('auth:sanctum')->group(function () {
         // Approve Job Posts
         Route::get('/admin/job-posts/pending', [JobPostController::class, 'pendingForAdmin']);
         Route::patch('/admin/job-posts/{jobPost}/approve', [JobPostController::class, 'approve']);
+        Route::patch('/admin/job-posts/{jobPost}/reject', [JobPostController::class, 'reject']);
+        Route::delete('/job-posts/{id}', [JobPostController::class, 'destroy']);
 
         // Company Management
         Route::delete('/companies/{id}', [CompanyController::class, 'destroy']);
 
         // Seeker Management
+        Route::get('/seekers', [SeekersController::class, 'index']);
+        Route::get('/seekers/{id}', [SeekersController::class, 'show']);
+        Route::put('/seekers/{id}', [SeekersController::class, 'update']);
         Route::get('/seekers/search', [SeekersController::class, 'search']);
         Route::delete('/seekers/{id}', [SeekersController::class, 'destroy']);
 
@@ -99,6 +114,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('role:employer')->group(function () {
 
         // Job Post Management
+        Route::get('/employer/job-posts', [JobPostController::class, 'forEmployer']);
         Route::post('/job-posts', [JobPostController::class, 'store']);
         Route::put('/job-posts/{id}', [JobPostController::class, 'update']);
         Route::delete('/job-posts/{id}', [JobPostController::class, 'destroy']);
@@ -118,6 +134,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
         // Applications Management
         Route::put('/applications/{id}', [ApplicationController::class, 'update']);
+        Route::delete('/applications/{id}', [ApplicationController::class, 'destroy']);
 
     });
 
@@ -127,7 +144,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::middleware('role:seeker')->group(function () {
 
-        // Seeker profile routes are shared with admins above.
+        Route::get('/seeker/profile', [SeekersController::class, 'showOwnProfile']);
+        Route::post('/seeker/profile', [SeekersController::class, 'updateOwnProfile']);
         Route::post('/seekers', [SeekersController::class, 'store']);
 
         // Resume Management

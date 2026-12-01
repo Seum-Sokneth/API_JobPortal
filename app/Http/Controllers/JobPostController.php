@@ -18,6 +18,7 @@ class JobPostController extends Controller
         $jobPosts = JobPost::query()
             ->with(['company', 'department'])
             ->where('status', 'published')
+
             ->when(isset($validated['q']), function ($query) use ($validated): void {
                 $query->where(function ($query) use ($validated): void {
                     $query->where('about_role', 'like', '%'.$validated['q'].'%')
@@ -37,6 +38,16 @@ class JobPostController extends Controller
             JobPost::with(['company', 'department'])
                 ->where('status', 'published')
                 ->get());
+    }
+
+    public function forEmployer(Request $request): JsonResponse
+    {
+        $jobPosts = JobPost::with(['company', 'department'])
+            ->whereHas('company', fn ($query) => $query->where('employer_id', $request->user()->id))
+            ->latest()
+            ->get();
+
+        return response()->json($jobPosts);
     }
 
     public function show(int $id): JsonResponse
@@ -168,6 +179,27 @@ class JobPostController extends Controller
 
         return response()->json([
             'message' => 'Job post approved and published successfully',
+            'data' => $jobPost->fresh(['company', 'department']),
+        ]);
+    }
+
+    public function reject(Request $request, JobPost $jobPost): JsonResponse
+    {
+        abort_unless($request->user()?->role === 'admin', 403);
+
+        if ($jobPost->status !== 'draft') {
+            return response()->json([
+                'message' => 'Only pending job posts can be rejected.',
+            ], 422);
+        }
+
+        $jobPost->update([
+            'status' => 'rejected',
+            'published_at' => null,
+        ]);
+
+        return response()->json([
+            'message' => 'Job post rejected successfully',
             'data' => $jobPost->fresh(['company', 'department']),
         ]);
     }

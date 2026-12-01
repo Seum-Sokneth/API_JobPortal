@@ -18,8 +18,10 @@ class Company extends BaseModel
         'total_employee',
         'location',
         'contact',
+        'contact_telegram',
         'status',
         'website',
+        'description',
     ];
 
     protected $appends = ['logo_url'];

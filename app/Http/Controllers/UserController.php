@@ -3,16 +3,17 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 
 class UserController extends Controller
 {
-    public function index()
+    public function index(): JsonResponse
     {
         return response()->json(User::all(), 200);
 
     }
 
-    public function show($id)
+    public function show(int $id): JsonResponse
     {
         $user = User::find($id);
         if (! $user) {
@@ -27,7 +28,7 @@ class UserController extends Controller
         ], 200);
     }
 
-    public function destroy($id)
+    public function destroy(int $id): JsonResponse
     {
         $user = User::find($id);
         if (! $user) {
@@ -36,6 +37,7 @@ class UserController extends Controller
             ], 404);
         }
 
+        $user->tokens()->delete();
         $user->delete();
 
         return response()->json([

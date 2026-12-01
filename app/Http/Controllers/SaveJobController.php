@@ -2,36 +2,58 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\JobPost;
 use App\Models\SaveJob;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class SaveJobController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        return response()->json(SaveJob::query()->latest()->get());
+        $savedJobs = SaveJob::query()
+            ->with(['job.company', 'job.department'])
+            ->where('user_id', $request->user()->id)
+            ->whereHas('job', fn ($query) => $query->where('status', 'published'))
+            ->latest()
+            ->get();
+
+        return response()->json($savedJobs);
     }
 
     public function store(Request $request): JsonResponse
     {
 
         $validated = $request->validate([
-            'user_id' => ['required', 'integer', 'exists:users,id'],
             'job_id' => ['required', 'integer', 'exists:job_post,id'],
         ]);
 
-        $saveJob = SaveJob::create($validated);
+        $isPublished = JobPost::query()
+            ->whereKey($validated['job_id'])
+            ->where('status', 'published')
+            ->exists();
+        if (! $isPublished) {
+            return response()->json(['message' => 'Only published jobs can be saved.'], 422);
+        }
+
+        $saveJob = SaveJob::query()->firstOrCreate([
+            'user_id' => $request->user()->id,
+            'job_id' => $validated['job_id'],
+        ]);
+        $saveJob->load(['job.company', 'job.department']);
 
         return response()->json([
             'message' => 'Job saved successfully.',
             'data' => $saveJob,
-        ], 201);
+        ], $saveJob->wasRecentlyCreated ? 201 : 200);
     }
 
-    public function show(int $id): JsonResponse
+    public function show(Request $request, int $id): JsonResponse
     {
-        $saveJob = SaveJob::query()->find($id);
+        $saveJob = SaveJob::query()
+            ->with(['job.company', 'job.department'])
+            ->where('user_id', $request->user()->id)
+            ->find($id);
         if ($saveJob === null) {
             return response()->json([
                 'message' => 'Saved job not found.',
@@ -61,9 +83,11 @@ class SaveJobController extends Controller
         ]);
     }
 
-    public function destroy(int $id): JsonResponse
+    public function destroy(Request $request, int $id): JsonResponse
     {
-        $saveJob = SaveJob::query()->find($id);
+        $saveJob = SaveJob::query()
+            ->where('user_id', $request->user()->id)
+            ->find($id);
 
         if ($saveJob === null) {
             return response()->json(['message' => 'Saved job not found.'], 404);

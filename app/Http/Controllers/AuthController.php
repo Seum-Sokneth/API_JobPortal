@@ -26,13 +26,17 @@ class AuthController extends Controller
                 'message' => 'Invalid credentials.',
             ], 401);
         }
-        
 
         $token = $user->createToken('auth_token')->plainTextToken;
+        $seekerProfile = $user->role === 'seeker'
+            ? $user->seekerProfile
+            : null;
+
         return response()->json([
             'status' => 'success',
             'message' => 'User logged in successfully.',
             'data' => $user,
+            'seeker_profile' => $seekerProfile,
             'token' => $token,
         ]);
     }

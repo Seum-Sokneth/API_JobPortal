@@ -5,9 +5,83 @@ namespace App\Http\Controllers;
 use App\Models\SeekersProfile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class SeekersController extends Controller
 {
+    public function showOwnProfile(Request $request): JsonResponse
+    {
+        $profile = $request->user()->seekerProfile;
+
+        if ($profile === null) {
+            return response()->json(['message' => 'Seeker profile not found'], 404);
+        }
+
+        return response()->json(['data' => $profile]);
+    }
+
+    public function updateOwnProfile(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $profile = $user->seekerProfile;
+
+        if ($profile === null) {
+            return response()->json(['message' => 'Seeker profile not found'], 404);
+        }
+
+        $validated = $request->validate([
+            'fullname' => ['required', 'string', 'min:2', 'max:255'],
+            'email' => [
+                'required',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($user->id),
+                Rule::unique('seekers_profiles', 'email')->ignore($profile->id),
+            ],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'profile_image' => ['sometimes', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ]);
+
+        $previousImagePath = $profile->getRawOriginal('profile_image');
+
+        if ($request->hasFile('profile_image')) {
+            $imagePath = $request->file('profile_image')->storePublicly('seeker_profiles', 'public');
+
+            if ($imagePath === false) {
+                return response()->json(['message' => 'Profile image could not be stored'], 500);
+            }
+
+            $validated['profile_image'] = $imagePath;
+        }
+
+        $user->update([
+            'name' => $validated['fullname'],
+            'email' => $validated['email'],
+        ]);
+
+        $profileUpdates = [
+            'fullname' => $validated['fullname'],
+            'email' => $validated['email'],
+            'phone' => $validated['phone'] ?? '',
+        ];
+
+        if (isset($validated['profile_image'])) {
+            $profileUpdates['profile_image'] = $validated['profile_image'];
+        }
+
+        $profile->update($profileUpdates);
+
+        if ($request->hasFile('profile_image') && $previousImagePath !== null) {
+            Storage::disk('public')->delete($previousImagePath);
+        }
+
+        return response()->json([
+            'message' => 'Seeker profile updated successfully',
+            'data' => $profile->refresh(),
+        ]);
+    }
+
     public function search(Request $request): JsonResponse
     {
         $validated = $request->validate([
