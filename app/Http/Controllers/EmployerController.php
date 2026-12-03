@@ -8,8 +8,7 @@ use Illuminate\Http\Request;
 
 class EmployerController extends Controller
 {
-    public function index()
-    {
+    public function index() {
         return response()->json(Employer_Profile::get());
     }
 

@@ -5,6 +5,7 @@ use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CompanyController;
+use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmployerController;
 use App\Http\Controllers\JobDepartementController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\JobPostController;
 use App\Http\Controllers\ResumeController;
 use App\Http\Controllers\SaveJobController;
 use App\Http\Controllers\SeekersController;
+use App\Http\Controllers\SettingController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -43,9 +45,15 @@ Route::get('/job-posts', [JobPostController::class, 'index']);
 Route::get('/job-posts/search', [JobPostController::class, 'search']);
 Route::get('/job-posts/{id}', [JobPostController::class, 'show']);
 
+Route::post('/contact', [ContactMessageController::class, 'store']);
+
+
 // Public companies
 Route::get('/companies', [CompanyController::class, 'index']);
 Route::get('/companies/{id}', [CompanyController::class, 'show']);
+
+// Public site branding and contact links used by the footer.
+Route::get('/settings', [SettingController::class, 'index']);
 
 // ========================================
 // 2. AUTHENTICATED ROUTES
@@ -104,6 +112,18 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/seekers/{id}', [SeekersController::class, 'update']);
         Route::get('/seekers/search', [SeekersController::class, 'search']);
         Route::delete('/seekers/{id}', [SeekersController::class, 'destroy']);
+
+        // Setting 
+
+        Route::post('/settings', [SettingController::class, 'store']);
+        Route::put('/settings', [SettingController::class, 'update']);
+        Route::delete('/settings', [SettingController::class, 'destroy']);
+
+
+        // Contact Messages
+        Route::get('/contact-messages', [ContactMessageController::class, 'index']);
+        Route::get('/contact-messages/{id}', [ContactMessageController::class, 'show']);
+        Route::delete('/contact-messages/{id}', [ContactMessageController::class, 'destroy']);
 
     });
 

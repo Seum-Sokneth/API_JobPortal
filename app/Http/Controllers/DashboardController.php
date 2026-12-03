@@ -43,9 +43,11 @@ class DashboardController extends Controller
             'status' => 'success',
             'data' => [
                 'totals' => [
-                    'users' => User::query()->count(),
+                    // Totals include soft-deleted records; the paginated user list
+                    // intentionally keeps the default SoftDeletes scope applied.
+                    'users' => User::withTrashed()->count(),
                     'companies' => Company::query()->count(),
-                    'job_posts' => JobPost::query()->count(),
+                    'job_posts' => JobPost::withTrashed()->count(),
                 ],
                 'users' => $users,
             ],

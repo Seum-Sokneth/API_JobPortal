@@ -9,14 +9,19 @@ use Illuminate\Validation\Rule;
 
 class CompanyController extends Controller
 {
-    public function index()
-    {
-        return response()->json(Company::all(), 200);
+    public function index() {
+        return response()->json(Company::withCount([
+            'jobPosts as active_job_posts_count' => fn ($query) => $query->whereIn('status', ['draft', 'published']),
+        ])->get(), 200);
     }
 
-    public function show($id)
-    {
-        $company = Company::find($id);
+
+    public function show($id)  {
+
+        $company = Company::withCount([
+            'jobPosts as active_job_posts_count' => fn ($query) => $query->whereIn('status', ['draft', 'published']),
+        ])->find($id);
+
         if (! $company) {
             return response()->json([
                 'message' => 'Company Not Found',
@@ -29,8 +34,7 @@ class CompanyController extends Controller
         ], 200);
     }
 
-    public function store(Request $request)
-    {
+    public function store(Request $request) {
         $validated = $request->validate([
             'employer_id' => [
                 'nullable',
@@ -51,6 +55,7 @@ class CompanyController extends Controller
         ]);
 
         if ($request->hasFile('logo_company')) {
+
             $filePath = $request->file('logo_company')->store('company_logos', 'public');
             if ($filePath === false) {
                 return response()->json([
@@ -69,8 +74,7 @@ class CompanyController extends Controller
         ], 201);
     }
 
-    public function update(Request $request, $id)
-    {
+    public function update(Request $request, $id){
         $company = Company::find($id);
         if (! $company) {
             return response()->json([
@@ -98,7 +102,7 @@ class CompanyController extends Controller
         ]);
 
         $previousLogoPath = null;
-
+        
         if ($request->hasFile('logo_company')) {
             $filePath = $request->file('logo_company')->store('company_logos', 'public');
             if ($filePath === false) {
@@ -123,8 +127,7 @@ class CompanyController extends Controller
         ], 200);
     }
 
-    public function destroy($id)
-    {
+    public function destroy($id){
         $company = Company::find($id);
         if (! $company) {
             return response()->json([
