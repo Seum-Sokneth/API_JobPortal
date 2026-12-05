@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Contact_message;
+use App\Mail\ContactMail;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Http\Request;
 
 class ContactMessageController extends Controller
@@ -14,13 +16,20 @@ class ContactMessageController extends Controller
   }
 
   public function store(Request $request) {
-      $request->validate([
+      $validated = $request->validate([
           'name' => 'required|string|max:255',
           'email' => 'required|email|max:255',
           'message' => 'required|string|max:1000',
       ]);
 
-      $message = Contact_message::create($request->all());
+      $message = Contact_message::create($validated);
+
+      Mail::to(config('mail.contact_to'))->send(new ContactMail(
+          senderName: $validated['name'],
+          senderEmail: $validated['email'],
+          messageBody: $validated['message'],
+      ));
+
       return response()->json($message, 201);
   }
 

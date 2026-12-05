@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\JobPost;
+use App\Services\TelegramService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -68,7 +69,7 @@ class JobPostController extends Controller
         ]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, TelegramService $telegram): JsonResponse
     {
         $validated = $request->validate([
             'company_id' => 'required|integer|exists:companies,id',
@@ -92,6 +93,28 @@ class JobPostController extends Controller
         $validated['published_at'] = null;
 
         $jobPost = JobPost::create($validated);
+        $jobPost->load(['company.employer', 'department']);
+
+        $company = $jobPost->company;
+        $employer = $company?->employer;
+        $escape = static fn (?string $value): string => htmlspecialchars($value ?? 'Not provided', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $salary = $jobPost->minimum_salary || $jobPost->maximum_salary
+            ? trim(($jobPost->currency ? $jobPost->currency.' ' : '').($jobPost->minimum_salary ?? '—').' - '.($jobPost->maximum_salary ?? '—'))
+            : 'Not provided';
+
+        $telegram->sendMessage(implode("\n", [
+            '<b>New job post submitted</b>',
+            '<b>Job:</b> '.$escape($jobPost->job_name),
+            '<b>Company:</b> '.$escape($company?->name),
+            '<b>Employer:</b> '.$escape($employer?->name),
+            '<b>Email:</b> '.$escape($employer?->email),
+            '<b>Department:</b> '.$escape($jobPost->department?->name),
+            '<b>Employment type:</b> '.$escape($jobPost->employment_type),
+            '<b>Experience:</b> '.$escape($jobPost->experience_level),
+            '<b>Salary:</b> '.$escape($salary),
+            '<b>Deadline:</b> '.$escape($jobPost->deadline?->format('Y-m-d')),
+            '<b>Status:</b> Pending admin approval',
+        ]));
 
         return response()->json([
             'message' => 'Job Post Created Successfully',
