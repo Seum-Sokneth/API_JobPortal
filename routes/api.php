@@ -2,8 +2,8 @@
 <?php
 
 use App\Http\Controllers\ApplicationController;
+use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\GoogleAuthController;
-use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\DashboardController;
@@ -46,7 +46,6 @@ Route::get('/job-posts/search', [JobPostController::class, 'search']);
 Route::get('/job-posts/{id}', [JobPostController::class, 'show']);
 
 Route::post('/contact', [ContactMessageController::class, 'store']);
-
 
 // Public companies
 Route::get('/companies', [CompanyController::class, 'index']);
@@ -113,12 +112,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/seekers/search', [SeekersController::class, 'search']);
         Route::delete('/seekers/{id}', [SeekersController::class, 'destroy']);
 
-        // Setting 
+        // Setting
 
         Route::post('/settings', [SettingController::class, 'store']);
         Route::put('/settings', [SettingController::class, 'update']);
         Route::delete('/settings', [SettingController::class, 'destroy']);
-
 
         // Contact Messages
         Route::get('/contact-messages', [ContactMessageController::class, 'index']);

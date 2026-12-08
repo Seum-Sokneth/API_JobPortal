@@ -87,7 +87,6 @@ class GoogleAuthController extends Controller
     public function redirect()
     {
         return Socialite::driver('google')
-            ->stateless()
             ->scopes(['openid', 'profile', 'email'])
             ->redirect();
     }
@@ -95,7 +94,7 @@ class GoogleAuthController extends Controller
     // Handle Google callback
     public function callback()
     {
-        $googleUser = Socialite::driver('google')->stateless()->user();
+        $googleUser = Socialite::driver('google')->user();
 
         // Verify Google's email
         if (! ($googleUser->user['verified_email'] ?? false)) {

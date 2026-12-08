@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Hidden;
-use Illuminate\Support\Facades\Storage;
 
 #[Hidden(['password'])]
 class SeekersProfile extends BaseModel
@@ -25,7 +24,7 @@ class SeekersProfile extends BaseModel
     {
         $imagePath = $this->getRawOriginal('profile_image');
 
-        return $imagePath ? Storage::disk('public')->url($imagePath) : null;
+        return $imagePath ? asset('storage/'.ltrim($imagePath, '/')) : null;
     }
 
     public function user()

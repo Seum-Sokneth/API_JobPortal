@@ -1,58 +1,127 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Job Portal Backend API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Laravel REST API for the Job Portal System. It serves the React frontend with job and company data, authentication, applications, profiles, and role-based employer and administrator tools.
 
-## About Laravel
+## Features
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- Public job listings, job search, company profiles, site settings, and contact form submissions.
+- Registration and sign-in, including Google authentication support.
+- Token-based API authentication with Laravel Sanctum.
+- Job seeker profile and resume management, job applications, and saved jobs.
+- Employer company profiles, job posting management, and application review.
+- Administrator tools for managing users, companies, departments, job approvals, site settings, and contact messages.
+- Database migrations and automated tests.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Technology
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- PHP 8.3+
+- Laravel 13
+- Laravel Sanctum 4
+- Laravel Socialite 5
+- SQLite by default in `.env.example` (other Laravel-supported databases can be configured)
 
-## Learning Laravel
+## Local setup
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+### Requirements
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+- PHP 8.3 or later with the extensions required by Laravel
+- Composer
+- A database supported by Laravel
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+### Install and configure
 
-## Agentic Development
+From the repository root, run these commands in PowerShell:
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```powershell
+cd Job_Portal-Back-end
+composer install
+Copy-Item .env.example .env
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+The example environment uses SQLite. Create the database file if it is not already present:
 
-## Contributing
+```powershell
+if (-not (Test-Path 'database\database.sqlite')) {
+    New-Item -ItemType File -Path 'database\database.sqlite'
+}
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Review `.env` and configure the database and any integrations you use. Then initialize and run the API:
 
-## Code of Conduct
+```powershell
+php artisan key:generate
+php artisan migrate
+php artisan storage:link
+php artisan serve --host=127.0.0.1 --port=8000
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+The API is available at `http://127.0.0.1:8000/api`.
 
-## Security Vulnerabilities
+To run the React client, follow the setup instructions in [`../job_portal_front-end/README.md`](../job_portal_front-end/README.md). Its local API URL should be configured as `http://localhost:8000/api`.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Environment configuration
 
-## License
+The safe starting template is `.env.example`. Common settings include:
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+| Variable | Purpose |
+| --- | --- |
+| `APP_KEY` | Laravel application encryption key; generate with `php artisan key:generate`. |
+| `DB_*` | Database connection settings. SQLite is the example default. |
+| `FRONTEND_URL` | Frontend origin used by browser-based authentication flows. |
+| `GOOGLE_CLIENT_ID` | Google OAuth client ID; use the same client ID as the frontend. |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret for the backend callback flow. |
+| `GOOGLE_REDIRECT_URI` | Google OAuth callback URL; the local example uses `http://localhost:8000/api/auth/google/callback`. |
+| `MAIL_*` | SMTP configuration for outgoing email. |
+| `CONTACT_MAIL_TO` | Destination inbox for contact form messages. |
+
+Set real credentials only in your local or deployment environment. Do not commit `.env` or other secrets.
+
+## API routes
+
+Routes are defined in `routes/api.php` and use Laravel's `/api` prefix.
+
+### Public
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/register` | Register an account |
+| `POST` | `/api/login` | Sign in |
+| `GET` | `/api/auth/google/redirect` | Start Google OAuth redirect flow |
+| `GET` | `/api/auth/google/callback` | Handle Google OAuth callback |
+| `POST` | `/api/auth/google` | Sign in with a Google credential |
+| `GET` | `/api/job-posts` | Browse public job posts |
+| `GET` | `/api/job-posts/search` | Search public job posts |
+| `GET` | `/api/job-posts/{id}` | View a job post |
+| `GET` | `/api/companies` | Browse companies |
+| `GET` | `/api/companies/{id}` | View a company |
+| `GET` | `/api/settings` | Read public site settings |
+| `POST` | `/api/contact` | Submit a contact message |
+
+### Authenticated
+
+Protected routes require a valid Sanctum bearer token. Role middleware further restricts employer, job seeker, and administrator operations.
+
+- Shared account routes: logout, dashboard, and application viewing.
+- Job seeker routes: profile and resume management, applications, and saved jobs.
+- Employer routes: company profile, job posts, departments, and application management.
+- Administrator routes: user and company management, departments, job post approvals, site settings, and contact messages.
+
+To inspect the complete route list in a running local environment:
+
+```powershell
+php artisan route:list --path=api
+```
+
+## Tests
+
+Run the backend test suite:
+
+```powershell
+composer test
+```
+
+The PHPUnit configuration uses an in-memory SQLite database for tests.
+
+## Related project
+
+The React frontend is in [`../job_portal_front-end/`](../job_portal_front-end/).

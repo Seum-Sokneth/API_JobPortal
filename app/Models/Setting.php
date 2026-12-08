@@ -2,8 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Support\Facades\Storage;
-
 class Setting extends BaseModel
 {
     protected $table = 'setting';
@@ -25,6 +23,6 @@ class Setting extends BaseModel
     {
         $logoPath = $this->getRawOriginal('logo');
 
-        return $logoPath ? Storage::disk('public')->url($logoPath) : null;
+        return $logoPath ? asset('storage/'.ltrim($logoPath, '/')) : null;
     }
-};
+}
