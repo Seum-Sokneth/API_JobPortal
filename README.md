@@ -18,7 +18,7 @@ Laravel REST API for the Job Portal System. It serves the React frontend with jo
 - Laravel 13
 - Laravel Sanctum 4
 - Laravel Socialite 5
-- SQLite by default in `.env.example` (other Laravel-supported databases can be configured)
+- PostgreSql by default in `.env.example` (other Laravel-supported databases can be configured)
 
 ## Local setup
 
